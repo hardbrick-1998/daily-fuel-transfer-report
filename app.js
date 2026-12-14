@@ -190,6 +190,7 @@ transferForm.addEventListener('submit', (e) => {
 
   const record = {
     id: Date.now(),
+    synced: false,
     tanggal: document.getElementById('tanggal').value,
     shift: document.getElementById('shift').value,
     whsPengirim: document.getElementById('whs-pengirim').value,
@@ -221,14 +222,17 @@ function renderHistory() {
   }
 
   historyList.innerHTML = logs.map(log => `
-    <div class="history-item">
-      <div>
-        <strong>${formatIndoDate(log.tanggal)} (${log.shift})</strong><br/>
-        <span style="color:#94a3b8">${log.whsPengirim} → ${log.whsPenerima} (${log.items.length} item)</span>
-      </div>
-      <button type="button" onclick="reprintPDF(${log.id})">PDF</button>
+  <div class="history-item">
+    <div>
+      <strong>${formatIndoDate(log.tanggal)} (${log.shift})</strong>
+      <span class="sync-tag ${log.synced ? 'synced' : 'pending'}">
+        ${log.synced ? '✓ Masuk DB' : '⏳ Belum Sync'}
+      </span><br/>
+      <span style="color:#94a3b8">${log.whsPengirim} → ${log.whsPenerima} (${log.items.length} item)</span>
     </div>
-  `).join('');
+    <button type="button" onclick="reprintPDF(${log.id})">PDF</button>
+  </div>
+`).join('');
 }
 
 window.reprintPDF = function(id) {
@@ -298,11 +302,11 @@ function generatePDF(data) {
   const fileName = `Form_Warehouse_Transfer_${data.tanggal}_${data.shift.replace(/\s+/g, '')}.pdf`;
 
   const opt = {
-    margin: 6,
+    margin: 8,
     filename: fileName,
     image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    html2canvas: { scale: 2, useCORS: true, scrollY: 0, scrollX: 0 },
+    jsPDF: { unit: 'mm', format: 'letter', orientation: 'landscape' }
   };
 
   html2pdf().set(opt).from(element).save();

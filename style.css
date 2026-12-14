@@ -243,13 +243,13 @@ input[readonly] {
 /* STYLING DOKUMEN CETAK PDF LOG/09/F-016 (TERSEMBUNYI DARI LAYAR HP)     */
 /* ===================================================================== */
 #pdf-wrapper {
-  position: fixed;
+  position: absolute;
   left: -9999px;
   top: 0;
 }
 
 .sheet-a4 {
-  width: 1060px;
+  width: 980px;
   background: #ffffff;
   color: #000000;
   padding: 12px;
@@ -391,4 +391,43 @@ input[readonly] {
 .sign-title {
   font-size: 12px;
   font-weight: 600;
+}
+
+.sync-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-left: 6px;
+}
+.sync-tag.synced {
+  background: rgba(0, 230, 118, 0.15);
+  color: var(--neon-green);
+}
+.sync-tag.pending {
+  background: rgba(255, 193, 7, 0.15);
+  color: #ffc107;
+}
+
+.dexter-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #e0aaff;
+  background: rgba(157, 78, 221, 0.18);
+  border: 1px solid #9d4edd;
+  box-shadow: 0 0 8px rgba(157, 78, 221, 0.4);
+  padding: 2px 8px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+  margin-right: 4px;
+}
+
+.card {
+  box-shadow: 0 0 18px rgba(0, 245, 212, 0.05);
+}
+
+.inp-fm-awal, .inp-fm-akhir, .inp-qty {
+  text-align: center;
 }

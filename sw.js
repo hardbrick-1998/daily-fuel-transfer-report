@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whs-transfer-pwa-v1';
+const CACHE_NAME = 'Fuel-transfer-report-R3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
