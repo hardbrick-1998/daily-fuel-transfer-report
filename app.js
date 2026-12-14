@@ -1,0 +1,309 @@
+// =========================================================================
+// MASTER DATA ITEM (Bisa disesuaikan dengan kode SAP / Warehouse MACO)
+// =========================================================================
+const MASTER_ITEMS = [
+  { code: '10000001', name: 'BIO SOLAR B35 / B40' },
+  { code: '10000412', name: 'ENGINE OIL SAE 15W-40' },
+  { code: '10000415', name: 'HYDRAULIC OIL ISO VG 46' },
+  { code: '10000418', name: 'HYDRAULIC OIL ISO VG 68' },
+  { code: '10000422', name: 'TRANSMISSION OIL SAE 30' },
+  { code: '10000425', name: 'FINAL DRIVE OIL SAE 50' },
+  { code: '10000430', name: 'GREASE SUPER HDX-2' }
+];
+
+const STORAGE_KEY = 'warehouse_transfer_logs_v1';
+const MAX_ROWS = 6;
+
+const itemsContainer = document.getElementById('items-container');
+const btnAddItem = document.getElementById('btn-add-item');
+const itemCounter = document.getElementById('item-counter');
+const transferForm = document.getElementById('transfer-form');
+const historyList = document.getElementById('history-list');
+
+// Inisialisasi saat halaman dimuat
+document.addEventListener('DOMContentLoaded', () => {
+  // Set tanggal hari ini secara otomatis
+  document.getElementById('tanggal').valueAsDate = new Date();
+  
+  // Tambah 1 baris item default
+  addItemRow();
+  
+  // Render riwayat tersimpan
+  renderHistory();
+  
+  // Monitor status koneksi Online / Offline
+  updateNetworkStatus();
+  window.addEventListener('online', updateNetworkStatus);
+  window.addEventListener('offline', updateNetworkStatus);
+
+  // Daftarkan Service Worker untuk mode Offline PWA
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW error:', err));
+  }
+});
+
+function updateNetworkStatus() {
+  const pill = document.getElementById('network-status');
+  if (navigator.onLine) {
+    pill.textContent = '● ONLINE';
+    pill.className = 'status-pill online';
+  } else {
+    pill.textContent = '● OFFLINE MODE';
+    pill.className = 'status-pill offline';
+  }
+}
+
+// Tambah Baris Input Item
+btnAddItem.addEventListener('click', () => {
+  const currentCount = itemsContainer.children.length;
+  if (currentCount < MAX_ROWS) {
+    addItemRow();
+  }
+});
+
+function addItemRow(prefill = null) {
+  const rowIndex = itemsContainer.children.length + 1;
+  const div = document.createElement('div');
+  div.className = 'item-card';
+
+  const optionsHtml = MASTER_ITEMS.map(item => 
+    `<option value="${item.name}" data-code="${item.code}">${item.name}</option>`
+  ).join('');
+
+  div.innerHTML = `
+    <div class="item-card-header">
+      <span class="row-label">Item #${rowIndex}</span>
+      ${rowIndex > 1 ? '<button type="button" class="btn-remove-item" onclick="removeItemRow(this)">Hapus</button>' : ''}
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Item Name</label>
+        <select class="inp-item-name" required>
+          <option value="">-- Pilih Item --</option>
+          ${optionsHtml}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Stock Code</label>
+        <input type="text" class="inp-stock-code" placeholder="Otomatis" readonly />
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="form-group">
+        <label>FM Awal</label>
+        <input type="number" step="any" class="inp-fm-awal" placeholder="0" required />
+      </div>
+      <div class="form-group">
+        <label>FM Akhir</label>
+        <input type="number" step="any" class="inp-fm-akhir" placeholder="0" required />
+      </div>
+      <div class="form-group">
+        <label>Quantity (L)</label>
+        <input type="number" step="any" class="inp-qty" placeholder="0" readonly />
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label>Remark</label>
+      <input type="text" class="inp-remark" placeholder="Keterangan transfer (opsional)" />
+    </div>
+  `;
+
+  itemsContainer.appendChild(div);
+
+  const selectName = div.querySelector('.inp-item-name');
+  const inputCode = div.querySelector('.inp-stock-code');
+  const inputAwal = div.querySelector('.inp-fm-awal');
+  const inputAkhir = div.querySelector('.inp-fm-akhir');
+  const inputQty = div.querySelector('.inp-qty');
+
+  // Auto-fill Stock Code
+  selectName.addEventListener('change', (e) => {
+    const selectedOption = e.target.options[e.target.selectedIndex];
+    inputCode.value = selectedOption.getAttribute('data-code') || '';
+  });
+
+  // Auto-hitung Quantity = Akhir - Awal
+  const calcQty = () => {
+    const awal = parseFloat(inputAwal.value);
+    const akhir = parseFloat(inputAkhir.value);
+    if (!isNaN(awal) && !isNaN(akhir)) {
+      const diff = akhir - awal;
+      inputQty.value = diff >= 0 ? Number(diff.toFixed(2)) : 0;
+    } else {
+      inputQty.value = '';
+    }
+  };
+
+  inputAwal.addEventListener('input', calcQty);
+  inputAkhir.addEventListener('input', calcQty);
+
+  updateRowNumbers();
+}
+
+function removeItemRow(btn) {
+  btn.closest('.item-card').remove();
+  updateRowNumbers();
+}
+
+function updateRowNumbers() {
+  const cards = itemsContainer.querySelectorAll('.item-card');
+  cards.forEach((card, idx) => {
+    card.querySelector('.row-label').textContent = `Item #${idx + 1}`;
+  });
+  itemCounter.textContent = `(${cards.length}/${MAX_ROWS} Baris)`;
+  btnAddItem.style.display = cards.length >= MAX_ROWS ? 'none' : 'block';
+}
+
+// Reset Form
+document.getElementById('btn-reset').addEventListener('click', () => {
+  if (confirm('Kosongkan semua isian form?')) {
+    transferForm.reset();
+    document.getElementById('tanggal').valueAsDate = new Date();
+    itemsContainer.innerHTML = '';
+    addItemRow();
+  }
+});
+
+// Submit Form -> Simpan Lokal + Generate PDF
+transferForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  const itemCards = itemsContainer.querySelectorAll('.item-card');
+  const items = [];
+
+  for (let card of itemCards) {
+    const awal = parseFloat(card.querySelector('.inp-fm-awal').value);
+    const akhir = parseFloat(card.querySelector('.inp-fm-akhir').value);
+    if (akhir < awal) {
+      alert('Error: Flowmeter Akhir tidak boleh lebih kecil dari Flowmeter Awal!');
+      return;
+    }
+    items.push({
+      stockCode: card.querySelector('.inp-stock-code').value,
+      itemName: card.querySelector('.inp-item-name').value,
+      quantity: card.querySelector('.inp-qty').value,
+      fmAwal: awal,
+      fmAkhir: akhir,
+      remark: card.querySelector('.inp-remark').value
+    });
+  }
+
+  const record = {
+    id: Date.now(),
+    tanggal: document.getElementById('tanggal').value,
+    shift: document.getElementById('shift').value,
+    whsPengirim: document.getElementById('whs-pengirim').value,
+    whsPenerima: document.getElementById('whs-penerima').value,
+    operator: document.getElementById('nama-operator').value.trim(),
+    admin: document.getElementById('nama-admin').value.trim(),
+    gl: document.getElementById('nama-gl').value.trim(),
+    items: items
+  };
+
+  saveToLocal(record);
+  renderHistory();
+  generatePDF(record);
+});
+
+// Simpan ke LocalStorage HP
+function saveToLocal(record) {
+  const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  existing.unshift(record);
+  // Simpan maksimal 30 riwayat terakhir agar ringan
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(existing.slice(0, 30)));
+}
+
+function renderHistory() {
+  const logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  if (logs.length === 0) {
+    historyList.innerHTML = '<p class="empty-text">Belum ada laporan tersimpan.</p>';
+    return;
+  }
+
+  historyList.innerHTML = logs.map(log => `
+    <div class="history-item">
+      <div>
+        <strong>${formatIndoDate(log.tanggal)} (${log.shift})</strong><br/>
+        <span style="color:#94a3b8">${log.whsPengirim} → ${log.whsPenerima} (${log.items.length} item)</span>
+      </div>
+      <button type="button" onclick="reprintPDF(${log.id})">PDF</button>
+    </div>
+  `).join('');
+}
+
+window.reprintPDF = function(id) {
+  const logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  const found = logs.find(item => item.id === id);
+  if (found) generatePDF(found);
+};
+
+function formatIndoDate(dateStr) {
+  if (!dateStr) return '';
+  const [y, m, d] = dateStr.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function formatNumber(num) {
+  if (num === '' || num === null || num === undefined) return '';
+  return Number(num).toLocaleString('id-ID');
+}
+
+// =========================================================================
+// RENDER DOKUMEN PDF SESUAI FORMAT LOG/09/F-016
+// =========================================================================
+function generatePDF(data) {
+  document.getElementById('pdf-tanggal').textContent = formatIndoDate(data.tanggal);
+  document.getElementById('pdf-shift').textContent = data.shift;
+  document.getElementById('pdf-whs-pengirim').textContent = data.whsPengirim;
+  document.getElementById('pdf-whs-penerima').textContent = data.whsPenerima;
+
+  document.getElementById('pdf-sign-operator').textContent = data.operator ? `( ${data.operator} )` : 'Operator';
+  document.getElementById('pdf-sign-admin').textContent = data.admin ? `( ${data.admin} )` : 'Admin FOG';
+  document.getElementById('pdf-sign-gl').textContent = data.gl ? `( ${data.gl} )` : 'GL FOG';
+
+  const tbody = document.getElementById('pdf-tbody');
+  tbody.innerHTML = '';
+
+  // Selalu render tepat 6 baris agar struktur kertas LOG/09/F-016 tidak berubah
+  for (let i = 0; i < MAX_ROWS; i++) {
+    const item = data.items[i];
+    const tr = document.createElement('tr');
+    tr.className = 'data-row';
+
+    if (item) {
+      tr.innerHTML = `
+        <td class="text-center">${i + 1}.</td>
+        <td class="text-center">${item.stockCode}</td>
+        <td class="text-left">${item.itemName}</td>
+        <td class="text-right">${formatNumber(item.quantity)}</td>
+        <td class="text-right">${formatNumber(item.fmAwal)}</td>
+        <td class="text-right">${formatNumber(item.fmAkhir)}</td>
+        <td colspan="2" class="text-left">${item.remark || ''}</td>
+      `;
+    } else {
+      tr.innerHTML = `
+        <td class="text-center">${i + 1}.</td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td></td>
+        <td colspan="2"></td>
+      `;
+    }
+    tbody.appendChild(tr);
+  }
+
+  const element = document.getElementById('pdf-document');
+  const fileName = `Form_Warehouse_Transfer_${data.tanggal}_${data.shift.replace(/\s+/g, '')}.pdf`;
+
+  const opt = {
+    margin: 6,
+    filename: fileName,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+  };
+
+  html2pdf().set(opt).from(element).save();
+}

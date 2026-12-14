@@ -1,1 +1,200 @@
-    <h1>Form Warehouse Transfer</h1>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>Form Warehouse Transfer | LOG/09/F-016</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Library PDF Generator (Akan di-cache oleh Service Worker untuk mode offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Aplikasi HP -->
+    <header class="app-header">
+      <div>
+        <span class="badge-form">LOG/09/F-016</span>
+        <h1>Warehouse Transfer</h1>
+        <p class="subtitle">PT. Saptaindra Sejati — Jobsite MACO</p>
+      </div>
+      <div id="network-status" class="status-pill online">● ONLINE</div>
+    </header>
+
+    <!-- Form Input Operator -->
+    <form id="transfer-form" class="card">
+      <div class="section-title">1. Informasi Umum & Lokasi</div>
+      
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="tanggal">Tanggal</label>
+          <input type="date" id="tanggal" required />
+        </div>
+        <div class="form-group">
+          <label for="shift">Shift</label>
+          <select id="shift" required>
+            <option value="Shift 1">Shift 1 (Siang)</option>
+            <option value="Shift 2">Shift 2 (Malam)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="whs-pengirim">Whs Pengirim</label>
+          <input type="text" id="whs-pengirim" list="whs-list" placeholder="Pilih / ketik Whs" required />
+        </div>
+        <div class="form-group">
+          <label for="whs-penerima">Whs Penerima</label>
+          <input type="text" id="whs-penerima" list="whs-list" placeholder="Pilih / ketik Whs" required />
+        </div>
+      </div>
+
+      <!-- Datalist Warehouse (Bisa ditambah sesuai kebutuhan site) -->
+      <datalist id="whs-list">
+        <option value="Main Tank KM 39"></option>
+        <option value="Pitstop KM 39"></option>
+        <option value="FT-01"></option>
+        <option value="FT-02"></option>
+        <option value="FT-03"></option>
+        <option value="Lube Station"></option>
+      </datalist>
+
+      <div class="section-title" style="margin-top: 18px;">
+        2. Detail Item & Flowmeter <span id="item-counter">(1/6 Baris)</span>
+      </div>
+
+      <div id="items-container"></div>
+
+      <button type="button" id="btn-add-item" class="btn-secondary">+ Tambah Baris Item (Maks. 6)</button>
+
+      <div class="section-title" style="margin-top: 18px;">3. Pengesahan (Opsional di HP)</div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="nama-operator">Operator</label>
+          <input type="text" id="nama-operator" placeholder="Nama Operator" />
+        </div>
+        <div class="form-group">
+          <label for="nama-admin">Admin FOG</label>
+          <input type="text" id="nama-admin" placeholder="Admin FOG" />
+        </div>
+        <div class="form-group">
+          <label for="nama-gl">GL FOG</label>
+          <input type="text" id="nama-gl" placeholder="GL FOG" />
+        </div>
+      </div>
+
+      <div class="action-buttons">
+        <button type="submit" id="btn-download-pdf" class="btn-primary">
+          ⬇ Simpan & Download PDF (Siap Print)
+        </button>
+        <button type="button" id="btn-reset" class="btn-danger-outline">Reset Form</button>
+      </div>
+    </form>
+
+    <!-- Riwayat Tersimpan di HP (Offline Storage) -->
+    <section class="card">
+      <div class="section-title">Riwayat Tersimpan di HP (Offline)</div>
+      <div id="history-list" class="history-list">
+        <p class="empty-text">Belum ada laporan tersimpan.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TEMPLATE CETAK PDF PRESISI FORM LOG/09/F-016 (A4 LANDSCAPE)           -->
+  <!-- ===================================================================== -->
+  <div id="pdf-wrapper" aria-hidden="true">
+    <div id="pdf-document" class="sheet-a4">
+      <table class="form-table">
+        <!-- KOP SURAT -->
+        <tr class="header-row">
+          <td colspan="2" class="logo-cell">
+            <div class="alamtri-brand">
+              <div class="alamtri-top">
+                <span class="alamtri-text">AlamTri</span>
+                <svg width="26" height="26" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                  <polygon points="16,2 21,7 16,12 11,7" fill="#00a896"/>
+                  <polygon points="24,10 29,15 24,20 19,15" fill="#f3722c"/>
+                  <polygon points="16,18 21,23 16,28 11,23" fill="#43aa8b"/>
+                  <polygon points="8,10 13,15 8,20 3,15" fill="#277da1"/>
+                </svg>
+              </div>
+              <div class="alamtri-sub">geo</div>
+            </div>
+          </td>
+          <td colspan="4" class="company-cell">
+            <div class="company-name">PT. Saptaindra Sejati</div>
+            <div>Graha Saptaindra Jl. TB. Simatupang, Kav. 18</div>
+            <div>Cilandak Barat - Jakarta Selatan - 12430</div>
+            <div>Telp. (021) 7693378</div>
+          </td>
+          <td colspan="2" class="form-no-cell">
+            Form No : LOG/09/F-016
+          </td>
+        </tr>
+
+        <!-- JUDUL FORM & METADATA -->
+        <tr class="meta-row">
+          <td class="meta-label">Tanggal</td>
+          <td class="meta-val" id="pdf-tanggal"></td>
+          <td colspan="4" rowspan="2" class="form-title-cell">
+            FORM WAREHOUSE TRANSFER
+          </td>
+          <td class="meta-label-right">Whs Pengirim</td>
+          <td class="meta-val-right" id="pdf-whs-pengirim"></td>
+        </tr>
+        <tr class="meta-row">
+          <td class="meta-label">Shift</td>
+          <td class="meta-val" id="pdf-shift"></td>
+          <td class="meta-label-right">Whs Penerima</td>
+          <td class="meta-val-right" id="pdf-whs-penerima"></td>
+        </tr>
+
+        <!-- HEADER TABEL UTAMA -->
+        <tr class="th-row">
+          <th rowspan="2" style="width: 5%;">NO.</th>
+          <th rowspan="2" style="width: 14%;">STOCK CODE</th>
+          <th rowspan="2" style="width: 23%;">ITEM NAME</th>
+          <th rowspan="2" style="width: 12%;">QUANTITY</th>
+          <th colspan="2" style="width: 24%;">FLOWMETER</th>
+          <th colspan="2" rowspan="2" style="width: 22%;">REMARK</th>
+        </tr>
+        <tr class="th-row">
+          <th style="width: 12%;">AWAL</th>
+          <th style="width: 12%;">AKHIR</th>
+        </tr>
+
+        <!-- 6 BARIS DATA TETAP -->
+        <tbody id="pdf-tbody"></tbody>
+
+        <!-- BLOK TANDA TANGAN BASAH -->
+        <tr class="sign-row">
+          <td colspan="8" class="sign-container">
+            <div class="sign-grid">
+              <div class="sign-box">
+                <div class="sign-role">Dikeluarkan Oleh,</div>
+                <div class="sign-space"></div>
+                <div class="sign-title" id="pdf-sign-operator">Operator</div>
+              </div>
+              <div class="sign-box">
+                <div class="sign-role">Diterima Oleh,</div>
+                <div class="sign-space"></div>
+                <div class="sign-title" id="pdf-sign-admin">Admin FOG</div>
+              </div>
+              <div class="sign-box">
+                <div class="sign-role">Diketahui Oleh,</div>
+                <div class="sign-space"></div>
+                <div class="sign-title" id="pdf-sign-gl">GL FOG</div>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
