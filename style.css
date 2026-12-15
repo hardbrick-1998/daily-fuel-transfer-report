@@ -301,7 +301,7 @@ input[readonly] {
 
 .form-no-cell {
   text-align: right;
-  font-weight: 700;
+  font-weight: 400;
   font-size: 12px;
   white-space: nowrap;
 }
@@ -317,13 +317,15 @@ input[readonly] {
 }
 
 .meta-label-right {
-  width: 12%;
+  width: 10.5%;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .meta-val-right {
-  width: 10%;
+  width: 11.5%;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .form-title-cell {
@@ -336,7 +338,7 @@ input[readonly] {
 .th-row th {
   background-color: #ffffff;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 13.5px;
   text-align: center;
   padding: 6px 4px;
 }
