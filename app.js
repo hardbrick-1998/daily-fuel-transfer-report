@@ -1,15 +1,10 @@
 // =========================================================================
-// MASTER DATA ITEM (Bisa disesuaikan dengan kode SAP / Warehouse MACO)
+// MASTER DATA ITEM (Khusus Fuel Transfer - Jobsite MACO)
 // =========================================================================
-const MASTER_ITEMS = [
-  { code: '10000001', name: 'BIO SOLAR B35 / B40' },
-  { code: '10000412', name: 'ENGINE OIL SAE 15W-40' },
-  { code: '10000415', name: 'HYDRAULIC OIL ISO VG 46' },
-  { code: '10000418', name: 'HYDRAULIC OIL ISO VG 68' },
-  { code: '10000422', name: 'TRANSMISSION OIL SAE 30' },
-  { code: '10000425', name: 'FINAL DRIVE OIL SAE 50' },
-  { code: '10000430', name: 'GREASE SUPER HDX-2' }
-];
+const DEFAULT_FUEL = {
+  code: '15101801-0018',
+  name: 'BIODIESEL B50 (FUEL)'
+};
 
 const STORAGE_KEY = 'warehouse_transfer_logs_v1';
 const MAX_ROWS = 6;
@@ -20,17 +15,23 @@ const itemCounter = document.getElementById('item-counter');
 const transferForm = document.getElementById('transfer-form');
 const historyList = document.getElementById('history-list');
 
+let hasOperatorSigned = false;
+let signCanvas = null;
+let signCtx = null;
+
 // Inisialisasi saat halaman dimuat
 document.addEventListener('DOMContentLoaded', () => {
-  // Set tanggal hari ini secara otomatis
   document.getElementById('tanggal').valueAsDate = new Date();
-  
+
+  // Inisialisasi kanvas E-Sign Operator
+  initSignaturePad();
+
   // Tambah 1 baris item default
   addItemRow();
-  
+
   // Render riwayat tersimpan
   renderHistory();
-  
+
   // Monitor status koneksi Online / Offline
   updateNetworkStatus();
   window.addEventListener('online', updateNetworkStatus);
@@ -42,8 +43,77 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+// =========================================================================
+// LOGIKA E-SIGN OPERATOR
+// =========================================================================
+function initSignaturePad() {
+  signCanvas = document.getElementById('operator-sign-pad');
+  if (!signCanvas) return;
+
+  signCtx = signCanvas.getContext('2d');
+  signCtx.strokeStyle = '#000000';
+  signCtx.lineWidth = 2.8;
+  signCtx.lineCap = 'round';
+  signCtx.lineJoin = 'round';
+
+  let isDrawing = false;
+
+  const getPos = (e) => {
+    const rect = signCanvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (signCanvas.width / rect.width),
+      y: (clientY - rect.top) * (signCanvas.height / rect.height)
+    };
+  };
+
+  const startDraw = (e) => {
+    e.preventDefault();
+    isDrawing = true;
+    hasOperatorSigned = true;
+    const pos = getPos(e);
+    signCtx.beginPath();
+    signCtx.moveTo(pos.x, pos.y);
+  };
+
+  const moveDraw = (e) => {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const pos = getPos(e);
+    signCtx.lineTo(pos.x, pos.y);
+    signCtx.stroke();
+  };
+
+  const endDraw = () => {
+    isDrawing = false;
+  };
+
+  signCanvas.addEventListener('mousedown', startDraw);
+  signCanvas.addEventListener('mousemove', moveDraw);
+  signCanvas.addEventListener('mouseup', endDraw);
+  signCanvas.addEventListener('mouseleave', endDraw);
+
+  signCanvas.addEventListener('touchstart', startDraw, { passive: false });
+  signCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+  signCanvas.addEventListener('touchend', endDraw);
+
+  const btnClear = document.getElementById('btn-clear-sign');
+  if (btnClear) {
+    btnClear.addEventListener('click', clearSignaturePad);
+  }
+}
+
+function clearSignaturePad() {
+  if (signCtx && signCanvas) {
+    signCtx.clearRect(0, 0, signCanvas.width, signCanvas.height);
+  }
+  hasOperatorSigned = false;
+}
+
 function updateNetworkStatus() {
   const pill = document.getElementById('network-status');
+  if (!pill) return;
   if (navigator.onLine) {
     pill.textContent = '● ONLINE';
     pill.className = 'status-pill online';
@@ -53,7 +123,9 @@ function updateNetworkStatus() {
   }
 }
 
-// Tambah Baris Input Item
+// =========================================================================
+// MANAJEMEN BARIS ITEM & FLOWMETER
+// =========================================================================
 btnAddItem.addEventListener('click', () => {
   const currentCount = itemsContainer.children.length;
   if (currentCount < MAX_ROWS) {
@@ -61,14 +133,10 @@ btnAddItem.addEventListener('click', () => {
   }
 });
 
-function addItemRow(prefill = null) {
+function addItemRow() {
   const rowIndex = itemsContainer.children.length + 1;
   const div = document.createElement('div');
   div.className = 'item-card';
-
-  const optionsHtml = MASTER_ITEMS.map(item => 
-    `<option value="${item.name}" data-code="${item.code}">${item.name}</option>`
-  ).join('');
 
   div.innerHTML = `
     <div class="item-card-header">
@@ -78,14 +146,11 @@ function addItemRow(prefill = null) {
     <div class="grid-2">
       <div class="form-group">
         <label>Item Name</label>
-        <select class="inp-item-name" required>
-          <option value="">-- Pilih Item --</option>
-          ${optionsHtml}
-        </select>
+        <input type="text" class="inp-item-name" value="${DEFAULT_FUEL.name}" readonly />
       </div>
       <div class="form-group">
         <label>Stock Code</label>
-        <input type="text" class="inp-stock-code" placeholder="Otomatis" readonly />
+        <input type="text" class="inp-stock-code" value="${DEFAULT_FUEL.code}" readonly />
       </div>
     </div>
     <div class="grid-3">
@@ -110,17 +175,9 @@ function addItemRow(prefill = null) {
 
   itemsContainer.appendChild(div);
 
-  const selectName = div.querySelector('.inp-item-name');
-  const inputCode = div.querySelector('.inp-stock-code');
   const inputAwal = div.querySelector('.inp-fm-awal');
   const inputAkhir = div.querySelector('.inp-fm-akhir');
   const inputQty = div.querySelector('.inp-qty');
-
-  // Auto-fill Stock Code
-  selectName.addEventListener('change', (e) => {
-    const selectedOption = e.target.options[e.target.selectedIndex];
-    inputCode.value = selectedOption.getAttribute('data-code') || '';
-  });
 
   // Auto-hitung Quantity = Akhir - Awal
   const calcQty = () => {
@@ -154,17 +211,20 @@ function updateRowNumbers() {
   btnAddItem.style.display = cards.length >= MAX_ROWS ? 'none' : 'block';
 }
 
-// Reset Form
+// Reset Form & Kanvas Tanda Tangan
 document.getElementById('btn-reset').addEventListener('click', () => {
   if (confirm('Kosongkan semua isian form?')) {
     transferForm.reset();
     document.getElementById('tanggal').valueAsDate = new Date();
     itemsContainer.innerHTML = '';
     addItemRow();
+    clearSignaturePad();
   }
 });
 
-// Submit Form -> Simpan Lokal + Generate PDF
+// =========================================================================
+// SUBMIT FORM -> SIMPAN RIWAYAT & DOWNLOAD PDF
+// =========================================================================
 transferForm.addEventListener('submit', (e) => {
   e.preventDefault();
 
@@ -188,6 +248,11 @@ transferForm.addEventListener('submit', (e) => {
     });
   }
 
+  if (!hasOperatorSigned) {
+    alert('Harap bubuhkan tanda tangan Operator pada kotak E-Sign terlebih dahulu!');
+    return;
+  }
+
   const record = {
     id: Date.now(),
     synced: false,
@@ -196,8 +261,7 @@ transferForm.addEventListener('submit', (e) => {
     whsPengirim: document.getElementById('whs-pengirim').value,
     whsPenerima: document.getElementById('whs-penerima').value,
     operator: document.getElementById('nama-operator').value.trim(),
-    admin: document.getElementById('nama-admin').value.trim(),
-    gl: document.getElementById('nama-gl').value.trim(),
+    operatorSign: signCanvas.toDataURL('image/png'),
     items: items
   };
 
@@ -206,15 +270,14 @@ transferForm.addEventListener('submit', (e) => {
   generatePDF(record);
 });
 
-// Simpan ke LocalStorage HP
 function saveToLocal(record) {
   const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   existing.unshift(record);
-  // Simpan maksimal 30 riwayat terakhir agar ringan
   localStorage.setItem(STORAGE_KEY, JSON.stringify(existing.slice(0, 30)));
 }
 
 function renderHistory() {
+  if (!historyList) return;
   const logs = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
   if (logs.length === 0) {
     historyList.innerHTML = '<p class="empty-text">Belum ada laporan tersimpan.</p>';
@@ -222,17 +285,17 @@ function renderHistory() {
   }
 
   historyList.innerHTML = logs.map(log => `
-  <div class="history-item">
-    <div>
-      <strong>${formatIndoDate(log.tanggal)} (${log.shift})</strong>
-      <span class="sync-tag ${log.synced ? 'synced' : 'pending'}">
-        ${log.synced ? '✓ Masuk DB' : '⏳ Belum Sync'}
-      </span><br/>
-      <span style="color:#94a3b8">${log.whsPengirim} → ${log.whsPenerima} (${log.items.length} item)</span>
+    <div class="history-item">
+      <div>
+        <strong>${formatIndoDate(log.tanggal)} (${log.shift})</strong>
+        <span class="sync-tag ${log.synced ? 'synced' : 'pending'}">
+          ${log.synced ? '✓ Masuk DB' : '⏳ Belum Sync'}
+        </span><br/>
+        <span style="color:#94a3b8">${log.whsPengirim} → ${log.whsPenerima} (${log.items.length} item)</span>
+      </div>
+      <button type="button" onclick="reprintPDF(${log.id})">PDF</button>
     </div>
-    <button type="button" onclick="reprintPDF(${log.id})">PDF</button>
-  </div>
-`).join('');
+  `).join('');
 }
 
 window.reprintPDF = function(id) {
@@ -262,8 +325,10 @@ function generatePDF(data) {
   document.getElementById('pdf-whs-penerima').textContent = data.whsPenerima;
 
   document.getElementById('pdf-sign-operator').textContent = data.operator ? `( ${data.operator} )` : 'Operator';
-  document.getElementById('pdf-sign-admin').textContent = data.admin ? `( ${data.admin} )` : 'Admin FOG';
-  document.getElementById('pdf-sign-gl').textContent = data.gl ? `( ${data.gl} )` : 'GL FOG';
+  const signImg = document.getElementById('pdf-sign-operator-img');
+  if (signImg) {
+    signImg.src = data.operatorSign || '';
+  }
 
   const tbody = document.getElementById('pdf-tbody');
   tbody.innerHTML = '';
@@ -279,9 +344,9 @@ function generatePDF(data) {
         <td class="text-center">${i + 1}.</td>
         <td class="text-center">${item.stockCode}</td>
         <td class="text-left">${item.itemName}</td>
-        <td class="text-right">${formatNumber(item.quantity)}</td>
-        <td class="text-right">${formatNumber(item.fmAwal)}</td>
-        <td class="text-right">${formatNumber(item.fmAkhir)}</td>
+        <td class="text-center">${formatNumber(item.quantity)}</td>
+        <td class="text-center">${formatNumber(item.fmAwal)}</td>
+        <td class="text-center">${formatNumber(item.fmAkhir)}</td>
         <td colspan="2" class="text-left">${item.remark || ''}</td>
       `;
     } else {

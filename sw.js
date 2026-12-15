@@ -1,4 +1,4 @@
-const CACHE_NAME = 'Fuel-transfer-report-R3';
+const CACHE_NAME = 'whs-transfer-dexter-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -24,10 +24,15 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-First: Selalu ambil revisi terbaru jika online, fallback ke cache saat offline
 self.addEventListener('fetch', (event) => {
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      return cachedResponse || fetch(event.request);
-    })
+    fetch(event.request)
+      .then((networkResponse) => {
+        const responseClone = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
