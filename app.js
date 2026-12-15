@@ -324,7 +324,11 @@ function generatePDF(data) {
   document.getElementById('pdf-whs-pengirim').textContent = data.whsPengirim;
   document.getElementById('pdf-whs-penerima').textContent = data.whsPenerima;
 
-  document.getElementById('pdf-sign-operator').textContent = data.operator ? `( ${data.operator} )` : 'Operator';
+  const opNameEl = document.getElementById('pdf-sign-operator-name');
+  if (opNameEl) {
+    opNameEl.textContent = data.operator ? `( ${data.operator} )` : '';
+  }
+
   const signImg = document.getElementById('pdf-sign-operator-img');
   if (signImg) {
     signImg.src = data.operatorSign || '';
