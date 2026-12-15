@@ -222,6 +222,38 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   }
 });
 
+function getTrimmedSignatureDataURL() {
+  if (!signCanvas || !signCtx) return '';
+  const { width, height } = signCanvas;
+  const pixels = signCtx.getImageData(0, 0, width, height).data;
+  let minX = width, minY = height, maxX = 0, maxY = 0;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[(y * width + x) * 4 + 3] > 0) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) return '';
+
+  const pad = 6;
+  const cropX = Math.max(0, minX - pad);
+  const cropY = Math.max(0, minY - pad);
+  const cropW = Math.min(width - cropX, maxX - minX + pad * 2);
+  const cropH = Math.min(height - cropY, maxY - minY + pad * 2);
+
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = cropW;
+  tempCanvas.height = cropH;
+  tempCanvas.getContext('2d').drawImage(signCanvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+  return tempCanvas.toDataURL('image/png');
+}
+
 // =========================================================================
 // SUBMIT FORM -> SIMPAN RIWAYAT & DOWNLOAD PDF
 // =========================================================================
@@ -261,7 +293,7 @@ transferForm.addEventListener('submit', (e) => {
     whsPengirim: document.getElementById('whs-pengirim').value,
     whsPenerima: document.getElementById('whs-penerima').value,
     operator: document.getElementById('nama-operator').value.trim(),
-    operatorSign: signCanvas.toDataURL('image/png'),
+    operatorSign: getTrimmedSignatureDataURL(),
     items: items
   };
 
@@ -368,7 +400,12 @@ function generatePDF(data) {
   }
 
   const element = document.getElementById('pdf-document');
-  const fileName = `Form_Warehouse_Transfer_${data.tanggal}_${data.shift.replace(/\s+/g, '')}.pdf`;
+  const sanitizeFile = (str) => (str || '').trim().replace(/[\/\\:*?"<>|]/g, '-');
+  const tglFile = formatIndoDate(data.tanggal).replace(/\//g, '-');
+  const pengirim = sanitizeFile(data.whsPengirim);
+  const penerima = sanitizeFile(data.whsPenerima);
+
+  const fileName = `Transfer Fuel _ ${tglFile} _ ${data.shift} _ ${pengirim} ke ${penerima}.pdf`;
 
   const opt = {
     margin: 8,

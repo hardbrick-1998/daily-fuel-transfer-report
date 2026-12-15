@@ -1,10 +1,11 @@
-const CACHE_NAME = 'whs-transfer-dexter-v2';
+const CACHE_NAME = 'whs-transfer-dexter-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './manifest.json',
+  './logo-alamtri.jpg',
   'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'
 ];
 

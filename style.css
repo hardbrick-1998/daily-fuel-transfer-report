@@ -282,31 +282,11 @@ input[readonly] {
   text-align: center;
 }
 
-.alamtri-brand {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.alamtri-top {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.alamtri-text {
-  font-size: 24px;
-  font-weight: 800;
-  color: #004b6b;
-  letter-spacing: -0.5px;
-}
-
-.alamtri-sub {
-  font-size: 15px;
-  font-weight: 600;
-  color: #5c768d;
-  margin-top: -6px;
-  margin-right: 28px;
+.logo-alamtri-img {
+  width: 155px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
 }
 
 .company-cell {
@@ -348,9 +328,9 @@ input[readonly] {
 
 .form-title-cell {
   text-align: center;
-  font-size: 20px !important;
-  font-weight: 800;
-  letter-spacing: 0.5px;
+  font-size: 19px !important;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .th-row th {
@@ -383,6 +363,10 @@ input[readonly] {
 
 .sign-box {
   width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
 .sign-role {
@@ -391,6 +375,7 @@ input[readonly] {
 }
 
 .sign-space {
+  width: 100%;
   height: 54px;
   display: flex;
   align-items: center;
