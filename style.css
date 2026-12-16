@@ -469,3 +469,33 @@ input[readonly] {
 .inp-fm-awal, .inp-fm-akhir, .inp-qty {
   text-align: center;
 }
+
+.btn-send {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #9d4edd, #5a189a);
+  color: #ffffff;
+  border: 1px solid #c77dff;
+  box-shadow: 0 0 12px rgba(157, 78, 221, 0.35);
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-jpg {
+  width: 100%;
+  padding: 13px;
+  background: rgba(0, 245, 212, 0.14);
+  color: var(--neon-cyan);
+  border: 1.5px solid var(--neon-cyan);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.btn-primary {
+  padding: 13px;
+  font-size: 14px;
+}

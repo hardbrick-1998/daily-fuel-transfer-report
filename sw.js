@@ -1,4 +1,4 @@
-const CACHE_NAME = 'whs-transfer-dexter-v3';
+const CACHE_NAME = 'fuel-transfer-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
