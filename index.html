@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0b0f19" />
-  <title>Form Warehouse Transfer | LOG/09/F-016</title>
+  <title>FUEL TRANSFER &amp; LOADING REPORT</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <!-- Library PDF Generator (Akan di-cache oleh Service Worker untuk mode offline) -->
@@ -17,7 +17,7 @@
     <div>
       <div class="dexter-tag">⚡ PART OF DEXTER PROJECT</div>
       <span class="badge-form">LOG/09/F-016</span>
-      <h1>Warehouse Transfer</h1>
+      <h1>FUEL TRANSFER &amp; LOADING REPORT</h1>
       <p class="subtitle">PT. Saptaindra Sejati — Jobsite MACO</p>
     </div>
     <div id="network-status" class="status-pill online">● ONLINE</div>
@@ -100,6 +100,49 @@
       </div>
     </form>
   </div>
+
+  <!-- PANEL HAPUS DATA KHUSUS PENGAWAS -->
+  <section class="card supervisor-card">
+    <div class="supervisor-header">
+      <div>
+        <div class="section-title supervisor-title-glow">HAPUS DATA (KHUSUS ADMIN/PENGAWAS)</div>
+        <p class="supervisor-note">
+          Jika ingin menghapus data yang salah kirim atau ada data yang perlu direvisi,<br />
+          Silahkan menghubungi pengawas di masing-masing area anda!
+        </p>
+      </div>
+      <button type="button" id="btn-open-supervisor" class="btn-supervisor-open">
+        <svg class="lock-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2" ry="2"></rect>
+          <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+          <circle cx="12" cy="16" r="1" fill="currentColor"></circle>
+        </svg>
+        <span>Hapus Data</span>
+      </button>
+    </div>
+
+  <!-- Form Password -->
+    <div id="supervisor-auth-box" class="supervisor-box hidden">
+      <label for="supervisor-password">Masukkan Password Pengawas</label>
+      <div class="supervisor-auth-row">
+        <input type="password" id="supervisor-password" placeholder="Ketik password pengawas..." autocomplete="current-password" />
+        <button type="button" id="btn-unlock-supervisor" class="btn-unlock">Buka</button>
+        <button type="button" id="btn-cancel-auth" class="btn-ghost-sm">Batal</button>
+      </div>
+    </div>
+
+    <!-- Panel Data Live (Tetap terbuka setelah hapus selama web belum di-refresh) -->
+    <div id="supervisor-panel" class="supervisor-box hidden">
+      <div class="supervisor-toolbar">
+        <input type="text" id="supervisor-search" placeholder="Cari FM Awal, operator, tanggal, Whs, atau kata kunci..." />
+        <button type="button" id="btn-supervisor-search" class="btn-ghost-sm">Cari</button>
+        <button type="button" id="btn-supervisor-reset-search" class="btn-ghost-sm">Reset</button>
+        <button type="button" id="btn-lock-supervisor" class="btn-lock">🔒 Kunci</button>
+      </div>
+      <p id="supervisor-info" class="supervisor-info"></p>
+      <div id="supervisor-tx-list" class="supervisor-tx-list"></div>
+    </div>
+  </section>
 
   <!-- ===================================================================== -->
   <!-- TEMPLATE CETAK PDF PRESISI FORM LOG/09/F-016 (A4 LANDSCAPE)           -->

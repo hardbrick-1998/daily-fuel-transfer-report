@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fuel-transfer-v4';
+const CACHE_NAME = 'fuel-transfer-v6.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
